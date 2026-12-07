@@ -21,7 +21,9 @@ alembic revision --autogenerate -m "message"      # new migration
 
 Frontend (`cd frontend`): `npm run dev` (port 5173, proxies `/api` to `127.0.0.1:8000`), `npm run typecheck`, `npm run build` (type-checks, then builds into `dist/`). There are no frontend tests.
 
-Docker: `docker compose up -d --build` runs PostgreSQL 17 + the API; the api container runs `alembic upgrade head` on start and overrides `DATABASE_URL` from `.env`.
+Docker: `docker compose up -d --build` runs PostgreSQL 17 + the API; the api container runs `alembic upgrade head` on start and overrides `DATABASE_URL` from `.env`. The migrations do not run on SQLite (one uses `ALTER COLUMN`), so the image needs PostgreSQL.
+
+CI: `.github/workflows/ci.yml` runs on every push and on PRs to `main`: ruff check + format check, mypy (report-only via `continue-on-error` until the older errors are fixed), pytest with coverage, `alembic upgrade head` + `alembic check` on a PostgreSQL 17 service (fails if a model changed without a migration), the frontend `npm ci && npm run build`, and a Docker build whose container must answer `/health`. Ruff skips `alembic/versions` (generated files).
 
 ## Architecture
 

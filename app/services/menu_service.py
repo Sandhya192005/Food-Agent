@@ -1,5 +1,6 @@
 import json
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -181,7 +182,7 @@ def get_today_prompt(
             quick_actions=[],
         )
 
-    base = {
+    base: dict[str, Any] = {
         "has_menu": True,
         "day_name": day_name,
         "meal_type": resolved_meal_type,

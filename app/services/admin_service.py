@@ -126,18 +126,20 @@ def list_users(db: Session) -> list[AdminUserRow]:
             RecommendationLog.user_id
         )
     )
-    last_meal = dict(
-        db.execute(
+    last_meal: dict[int, datetime] = {
+        user_id: at
+        for user_id, at in db.execute(
             select(Meal.user_id, func.max(Meal.captured_at))
             .where(_LIVE_MEAL)
             .group_by(Meal.user_id)
-        ).all()
-    )
-    last_water = dict(
-        db.execute(
+        )
+    }
+    last_water: dict[int, datetime] = {
+        user_id: at
+        for user_id, at in db.execute(
             select(WaterLog.user_id, func.max(WaterLog.logged_at)).group_by(WaterLog.user_id)
-        ).all()
-    )
+        )
+    }
 
     rows = []
     for user in db.execute(select(User).where(User.is_active.is_(True))).scalars():
