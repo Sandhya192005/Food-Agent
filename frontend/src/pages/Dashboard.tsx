@@ -206,7 +206,7 @@ function MenuPromptCard() {
 
   return (
     <Card
-      title="Office menu"
+      title="Today's Office menu"
       action={
         <Link to="/menu" className="link small">
           Full week →
