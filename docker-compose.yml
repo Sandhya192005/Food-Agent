@@ -13,6 +13,10 @@ services:
       POSTGRES_DB: food_agent_db
       POSTGRES_USER: food_agent
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-food_agent_docker}
+    # Open to this computer only, on 5433 (5432 is the Windows PostgreSQL), so
+    # pgAdmin can connect: host localhost, port 5433.
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

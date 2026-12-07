@@ -12,3 +12,6 @@ media/
 .env
 *.db
 tests/
+backups/
+*.dump
+frontend/
