@@ -338,9 +338,7 @@ def _prompt_at(client, user, when):
         return client.get("/api/v1/menu/today-prompt", headers=headers).json()
 
 
-def test_today_prompt_stops_asking_once_the_meal_is_logged(
-    client, admin_auth_headers, test_user
-):
+def test_today_prompt_stops_asking_once_the_meal_is_logged(client, admin_auth_headers, test_user):
     _create_tuesday_lunch_menu(client, admin_auth_headers)
     with freeze_time(TUESDAY_LUNCH_UTC):
         headers = {"Authorization": f"Bearer {create_access_token(test_user.id)}"}
@@ -380,9 +378,7 @@ def test_today_prompt_counts_a_photo_meal_in_the_window_as_logged(
     assert body["question"] is None
 
 
-def test_today_prompt_reports_a_skipped_meal(
-    client, db_session, admin_auth_headers, test_user
-):
+def test_today_prompt_reports_a_skipped_meal(client, db_session, admin_auth_headers, test_user):
     from datetime import date
 
     from app.core.constants import MealType

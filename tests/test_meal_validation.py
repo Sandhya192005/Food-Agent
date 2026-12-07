@@ -130,9 +130,7 @@ def test_find_recent_duplicate_ignores_different_hash(db_session, test_user):
 def test_find_recent_duplicate_ignores_stale_upload_outside_window(db_session, test_user):
     from app.core.config import settings
 
-    stale_time = datetime.now(UTC) - timedelta(
-        minutes=settings.DUPLICATE_UPLOAD_WINDOW_MINUTES + 5
-    )
+    stale_time = datetime.now(UTC) - timedelta(minutes=settings.DUPLICATE_UPLOAD_WINDOW_MINUTES + 5)
     meal = Meal(
         user_id=test_user.id,
         image_key="x.jpg",

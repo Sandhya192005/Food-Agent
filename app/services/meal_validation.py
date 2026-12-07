@@ -63,9 +63,7 @@ def compute_image_hash(raw_bytes: bytes) -> str:
 
 
 def find_recent_duplicate(db: Session, user_id: int, image_hash: str) -> Meal | None:
-    window_start = datetime.now(UTC) - timedelta(
-        minutes=settings.DUPLICATE_UPLOAD_WINDOW_MINUTES
-    )
+    window_start = datetime.now(UTC) - timedelta(minutes=settings.DUPLICATE_UPLOAD_WINDOW_MINUTES)
     candidate = db.execute(
         select(Meal)
         .where(

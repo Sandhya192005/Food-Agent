@@ -69,9 +69,7 @@ def test_protected_route_rejects_missing_token(client):
 
 
 def test_protected_route_rejects_garbage_token(client):
-    response = client.get(
-        "/api/v1/users/me", headers={"Authorization": "Bearer not-a-real-token"}
-    )
+    response = client.get("/api/v1/users/me", headers={"Authorization": "Bearer not-a-real-token"})
     assert response.status_code == 401
 
 

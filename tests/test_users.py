@@ -32,9 +32,7 @@ def test_patch_preferred_name_does_not_change_metrics(client, auth_headers):
 
 
 def test_patch_medical_conditions_fully_replaces_list(client, auth_headers):
-    client.patch(
-        "/api/v1/users/me", json={"medical_conditions": ["Thyroid"]}, headers=auth_headers
-    )
+    client.patch("/api/v1/users/me", json={"medical_conditions": ["Thyroid"]}, headers=auth_headers)
     response = client.patch(
         "/api/v1/users/me", json={"medical_conditions": ["Hypertension"]}, headers=auth_headers
     )

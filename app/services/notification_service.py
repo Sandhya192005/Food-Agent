@@ -30,9 +30,7 @@ def _active_users(db: Session) -> list[User]:
     """Users the reminder agents look after. Admins manage the app rather than
     track their own meals, so they get no water or meal reminders."""
     return list(
-        db.execute(
-            select(User).where(User.is_active.is_(True), User.is_admin.is_(False))
-        ).scalars()
+        db.execute(select(User).where(User.is_active.is_(True), User.is_admin.is_(False))).scalars()
     )
 
 
@@ -146,9 +144,7 @@ def run_water_agent_tick(db: Session, now: datetime | None = None) -> None:
             continue  # already waiting on a response, don't pile up another
 
         if latest is not None and latest.status == NotificationStatus.NO:
-            minutes_since_response = (
-                now - ensure_utc(latest.responded_at)
-            ).total_seconds() / 60
+            minutes_since_response = (now - ensure_utc(latest.responded_at)).total_seconds() / 60
             due = minutes_since_response >= WATER_RETRY_AFTER_NO_MINUTES
         else:
             due, _reason, _minutes = should_remind(
