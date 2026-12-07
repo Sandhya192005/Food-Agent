@@ -68,6 +68,7 @@ class UserRead(BaseModel):
     monthly_budget: float | None
     currency: str = "INR"
     timezone: str
+    is_admin: bool = False
     metrics: HealthMetricsOut
 
     model_config = {"from_attributes": True}
@@ -89,6 +90,7 @@ class UserRead(BaseModel):
             daily_budget=user.daily_budget,
             monthly_budget=user.monthly_budget,
             timezone=user.timezone,
+            is_admin=user.is_admin,
             metrics=HealthMetricsOut(
                 bmi=user.bmi,
                 bmr=user.bmr,

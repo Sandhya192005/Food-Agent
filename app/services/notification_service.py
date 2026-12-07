@@ -27,7 +27,13 @@ WATER_CHECK_MESSAGE = "Have you taken 250 ml of water now?"
 
 
 def _active_users(db: Session) -> list[User]:
-    return list(db.execute(select(User).where(User.is_active.is_(True))).scalars())
+    """Users the reminder agents look after. Admins manage the app rather than
+    track their own meals, so they get no water or meal reminders."""
+    return list(
+        db.execute(
+            select(User).where(User.is_active.is_(True), User.is_admin.is_(False))
+        ).scalars()
+    )
 
 
 def _latest_notification(db: Session, user_id: int, ntype: NotificationType) -> Notification | None:
