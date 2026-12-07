@@ -6,7 +6,7 @@ import type { ActivityLevel, DietPreference, Gender, Goal, ProfileFields } from 
 const GENDERS: Gender[] = ["female", "male", "other", "prefer_not_to_say"];
 const GOALS: Goal[] = ["lose_weight", "maintain_weight", "gain_weight"];
 const DIETS: DietPreference[] = ["veg", "non_veg", "vegan", "jain"];
-const ACTIVITY: { value: ActivityLevel; hint: string }[] = [
+export const ACTIVITY: { value: ActivityLevel; hint: string }[] = [
   { value: "sedentary", hint: "Desk job, little exercise" },
   { value: "light", hint: "Exercise 1–3 days a week" },
   { value: "moderate", hint: "Exercise 3–5 days a week" },
@@ -38,9 +38,11 @@ export const EMPTY_PROFILE: ProfileFields = {
 };
 
 /** Profile fields shared by Sign up and the Profile page. Controlled by the parent. */
-export function ProfileFieldset({ value, onChange }: {
+export function ProfileFieldset({ value, onChange, accountOnly = false }: {
   value: ProfileFields;
   onChange: (next: ProfileFields) => void;
+  /** Admins: only name, age, gender and timezone (no health or diet fields). */
+  accountOnly?: boolean;
 }) {
   const [otherCondition, setOtherCondition] = useState("");
   const timeZones = useMemo(() => {
@@ -120,6 +122,8 @@ export function ProfileFieldset({ value, onChange }: {
               ))}
             </select>
           </label>
+          {!accountOnly && (
+          <>
           <label className="field">
             <span>Height (cm)</span>
             <input
@@ -144,8 +148,13 @@ export function ProfileFieldset({ value, onChange }: {
               onChange={(e) => set("weight_kg", Number(e.target.value))}
             />
           </label>
+          </>
+          )}
         </div>
       </fieldset>
+
+      {!accountOnly && (
+      <>
 
       <fieldset>
         <legend>Goals and diet</legend>
@@ -256,6 +265,8 @@ export function ProfileFieldset({ value, onChange }: {
           </label>
         </div>
       </fieldset>
+      </>
+      )}
     </>
   );
 }

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { Icon, type IconName } from "./Icon";
+
 export function PageHeader({ title, subtitle, action }: {
   title: string;
   subtitle?: ReactNode;
@@ -52,11 +54,11 @@ export function Loading({ text = "Loading…" }: { text?: string }) {
   );
 }
 
-export function Empty({ icon, children }: { icon: string; children: ReactNode }) {
+export function Empty({ icon, children }: { icon: IconName; children: ReactNode }) {
   return (
     <div className="empty">
       <span className="empty-icon" aria-hidden>
-        {icon}
+        <Icon name={icon} size={24} />
       </span>
       <div>{children}</div>
     </div>

@@ -25,7 +25,7 @@ export function Water() {
       />
       <div className="two-col">
         <WaterCard showCustom />
-        <Card title="⏰ Reminder">
+        <Card title="Reminder">
           {loading && !data && <Loading />}
           <ErrorNote message={error?.message} />
           {data && (
