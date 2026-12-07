@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    admin,
     auth,
     meals,
     menu,
@@ -20,3 +21,4 @@ api_router.include_router(menu.router)
 api_router.include_router(water.router)
 api_router.include_router(notifications.router)
 api_router.include_router(recommendations.router)
+api_router.include_router(admin.router)

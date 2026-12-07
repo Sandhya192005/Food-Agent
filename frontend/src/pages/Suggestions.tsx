@@ -32,7 +32,7 @@ export function Suggestions() {
       {latest.loading && !latest.data && <Loading />}
       {noneYet && (
         <Card>
-          <Empty icon="✨">
+          <Empty icon="spark">
             <p>No suggestions yet.</p>
             <p className="muted small">Tap “Get new suggestion” — it takes a few seconds.</p>
           </Empty>

@@ -14,14 +14,16 @@ from app.core.constants import (
     meal_type_for_time,
 )
 from app.core.exceptions import NotFoundError, ValidationError
+from app.db.base import ensure_utc
 from app.models.meal import Meal, MealItem
 from app.models.menu import WeeklyMenu, WeeklyMenuItem
+from app.models.skipped_meal import SkippedMeal
 from app.models.user import User
 from app.schemas.meal import MealAnalyzeResponse
 from app.schemas.menu import MenuConfirmRequest, MenuPromptOut, WeeklyMenuIn
 from app.services import meal_service, meal_validation, skipped_meal_service
 from app.services.meal_validation import RawFoodItem
-from app.services.timezone_utils import user_timezone
+from app.services.timezone_utils import local_day_bounds_utc, user_timezone
 
 
 def _get_menu_with_items(db: Session, weekly_menu_id: int) -> WeeklyMenu:
@@ -125,8 +127,36 @@ def _infer_meal_type(now_local: datetime) -> MealType:
     return meal_type_for_time(now_local.time())
 
 
-def get_today_prompt(db: Session, user: User, meal_type: MealType | None) -> MenuPromptOut:
-    now_local = datetime.now(user_timezone(user))
+def _logged_today(
+    db: Session, user: User, menu: WeeklyMenu, meal_type: MealType, now: datetime
+) -> Meal | None:
+    """Today's meal for this slot: the office menu meal itself, or any meal (a photo
+    too) eaten during this meal's time window today."""
+    tz = user_timezone(user)
+    day_start, day_end = local_day_bounds_utc(user, now)
+    meals = db.execute(
+        select(Meal)
+        .where(
+            Meal.user_id == user.id,
+            Meal.deleted_at.is_(None),
+            Meal.captured_at >= day_start,
+            Meal.captured_at <= day_end,
+        )
+        .order_by(Meal.captured_at)
+    ).scalars()
+    for meal in meals:
+        if meal.weekly_menu_id == menu.id:
+            return meal
+        if meal_type_for_time(ensure_utc(meal.captured_at).astimezone(tz).time()) == meal_type:
+            return meal
+    return None
+
+
+def get_today_prompt(
+    db: Session, user: User, meal_type: MealType | None, now: datetime | None = None
+) -> MenuPromptOut:
+    now = now or datetime.now(UTC)
+    now_local = now.astimezone(user_timezone(user))
     resolved_meal_type = meal_type or _infer_meal_type(now_local)
     day_of_week = DAY_OF_WEEK_BY_INDEX[now_local.weekday()]
     day_name = DAY_OF_WEEK_DISPLAY[day_of_week]
@@ -151,16 +181,39 @@ def get_today_prompt(db: Session, user: User, meal_type: MealType | None) -> Men
             quick_actions=[],
         )
 
+    base = {
+        "has_menu": True,
+        "day_name": day_name,
+        "meal_type": resolved_meal_type,
+        "weekly_menu_id": menu.id,
+        "label": menu.label,
+    }
+    # Never ask again about a meal that is already logged or skipped today.
+    logged = _logged_today(db, user, menu, resolved_meal_type, now)
+    if logged is not None:
+        return MenuPromptOut(
+            **base,
+            question=None,
+            quick_actions=[],
+            status="logged",
+            logged_meal_id=logged.id,
+            logged_at=ensure_utc(logged.captured_at),
+            logged_calories=logged.total_calories,
+        )
+    skip = db.execute(
+        select(SkippedMeal).where(
+            SkippedMeal.user_id == user.id,
+            SkippedMeal.skip_date == now_local.date(),
+            SkippedMeal.meal_type == resolved_meal_type,
+        )
+    ).scalar_one_or_none()
+    if skip is not None:
+        return MenuPromptOut(
+            **base, question=None, quick_actions=[], status="skipped", skipped_meal_id=skip.id
+        )
+
     question = f"Today is {day_name}, is your {resolved_meal_type.value} going to be {menu.label}?"
-    return MenuPromptOut(
-        has_menu=True,
-        day_name=day_name,
-        meal_type=resolved_meal_type,
-        weekly_menu_id=menu.id,
-        label=menu.label,
-        question=question,
-        quick_actions=["yes", "no"],
-    )
+    return MenuPromptOut(**base, question=question, quick_actions=["yes", "no"])
 
 
 # How far back a missed meal can be logged, and clock skew allowed for "now".

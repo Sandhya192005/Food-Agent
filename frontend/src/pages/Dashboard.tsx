@@ -14,6 +14,7 @@ import {
   localDateKey,
   MEAL_EMOJI,
   MEAL_TIMES,
+  mealTypeAt,
   mealWindowEnded,
   money,
   parseDate,
@@ -98,7 +99,7 @@ function TodayIntakeCard() {
 
   return (
     <Card
-      title="🍽️ Eaten today"
+      title="Eaten today"
       action={
         <Link to="/log" className="btn btn-primary btn-sm">
           + Log meal
@@ -184,26 +185,28 @@ function MenuPromptCard() {
     if (info && !live.has(info.mealType)) live.set(info.mealType, { meal, endLabel: info.endLabel });
   }
   const current = data?.has_menu ? live.get(data.meal_type) : undefined;
-  // Office menu meals logged any time today, keyed by menu id.
+  // Meals logged any time today: office menu meals by menu id, any meal (photos
+  // too) by the meal window it was eaten in.
   const todayKey = localDateKey(now, user.timezone);
   const menuLoggedToday = new Map<number, MealSummary>();
+  const typeLoggedToday = new Map<MealType, MealSummary>();
   for (const meal of meals.data ?? []) {
-    if (
-      meal.weekly_menu_id !== null &&
-      localDateKey(parseDate(meal.captured_at), user.timezone) === todayKey &&
-      !menuLoggedToday.has(meal.weekly_menu_id)
-    ) {
+    if (localDateKey(parseDate(meal.captured_at), user.timezone) !== todayKey) continue;
+    if (meal.weekly_menu_id !== null && !menuLoggedToday.has(meal.weekly_menu_id)) {
       menuLoggedToday.set(meal.weekly_menu_id, meal);
     }
+    const type = mealTypeAt(meal.captured_at, user.timezone);
+    if (type && !typeLoggedToday.has(type)) typeLoggedToday.set(type, meal);
   }
-  // Already logged today but outside the live window (e.g. lunch logged at 1:00 PM).
-  const promptLogged =
-    !current && data?.weekly_menu_id != null ? menuLoggedToday.get(data.weekly_menu_id) : undefined;
-  const promptSkipped = data?.has_menu && !current && !promptLogged ? skipped.get(data.meal_type) : undefined;
+  // The server decides whether the current meal is already logged or skipped today,
+  // so the question is never asked twice (also after logging in again).
+  const promptLogged = !current && data?.status === "logged" ? data : undefined;
+  const promptSkipped =
+    !current && data?.status === "skipped" && data.skipped_meal_id !== null ? data : undefined;
 
   return (
     <Card
-      title="📅 Office menu"
+      title="Today's Office menu"
       action={
         <Link to="/menu" className="link small">
           Full week →
@@ -216,11 +219,12 @@ function MenuPromptCard() {
       />
       <div className="stack">
         {data?.has_menu && promptLogged && (
-          <Link to={`/meals/${promptLogged.id}`} className="live-meal">
+          <Link to={`/meals/${promptLogged.logged_meal_id}`} className="live-meal">
             <span className="today-menu-main">
               <strong>
-                ✅ {label(data.meal_type)} logged today at{" "}
-                {formatTime(promptLogged.captured_at, user.timezone)} · {kcal(promptLogged.total_calories)}
+                ✅ {label(data.meal_type)} logged today
+                {promptLogged.logged_at && ` at ${formatTime(promptLogged.logged_at, user.timezone)}`}
+                {promptLogged.logged_calories !== null && ` · ${kcal(promptLogged.logged_calories)}`}
               </strong>
             </span>
             <span aria-hidden>›</span>
@@ -235,19 +239,13 @@ function MenuPromptCard() {
             <button
               className="btn btn-ghost btn-sm"
               disabled={undoSkip.busy}
-              onClick={() => undoSkip.run(promptSkipped.id)}
+              onClick={() => undoSkip.run(promptSkipped.skipped_meal_id!)}
             >
               Undo
             </button>
           </div>
         )}
-        {data?.has_menu &&
-          data.weekly_menu_id !== null &&
-          !current &&
-          !promptLogged &&
-          !promptSkipped &&
-          meals.data &&
-          skips.data && (
+        {data?.has_menu && data.status === "pending" && data.weekly_menu_id !== null && !current && (
           <div className="stack">
             <p className="menu-question">
               <span aria-hidden>{MEAL_EMOJI[data.meal_type]}</span> {data.question}
@@ -289,7 +287,7 @@ function MenuPromptCard() {
           </Link>
         )}
         {todayMenu.data && todayMenu.data.length === 0 && (
-          <Empty icon="📅">
+          <Empty icon="calendar">
             <p>No office meals today.</p>
           </Empty>
         )}
@@ -297,7 +295,10 @@ function MenuPromptCard() {
           <ul className="today-menu">
             {todayMenu.data.map((menu) => {
               const isNow = data?.has_menu && data.meal_type === menu.meal_type;
-              const loggedMeal = menuLoggedToday.get(menu.id) ?? live.get(menu.meal_type)?.meal;
+              const loggedMeal =
+                menuLoggedToday.get(menu.id) ??
+                typeLoggedToday.get(menu.meal_type) ??
+                live.get(menu.meal_type)?.meal;
               const logged = loggedMeal !== undefined;
               const skippedMeal = logged ? undefined : skipped.get(menu.meal_type);
               const missed =
@@ -365,7 +366,7 @@ function SuggestionCard() {
 
   return (
     <Card
-      title="✨ Latest suggestion"
+      title="Latest suggestion"
       action={
         <Link to="/suggestions" className="link small">
           More →
@@ -374,7 +375,7 @@ function SuggestionCard() {
     >
       {loading && !data && <Loading />}
       {noneYet && (
-        <Empty icon="✨">
+        <Empty icon="spark">
           <p>No suggestions yet.</p>
           <Link to="/suggestions" className="link">
             Get your first one

@@ -1,8 +1,9 @@
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { Layout } from "./components/Layout";
+import { AdminMenu, AdminOverview, AdminUsers } from "./pages/Admin";
 import { Empty, Loading } from "./components/ui";
-import { useAuth } from "./lib/auth";
+import { useAuth, useUser } from "./lib/auth";
 import { Dashboard } from "./pages/Dashboard";
 import { LogMeal } from "./pages/LogMeal";
 import { Login } from "./pages/Login";
@@ -27,24 +28,46 @@ function GuestOnly({ children }: { children: JSX.Element }) {
   return user ? <Navigate to="/" replace /> : children;
 }
 
+/** Only admin accounts may open admin pages; everyone else goes home.
+ *  (The API refuses non-admins too: this just keeps them off a broken page.) */
+function AdminOnly({ children }: { children: JSX.Element }) {
+  const user = useUser();
+  return user.is_admin ? children : <Navigate to="/" replace />;
+}
+
+/** Personal tracking pages are for regular users; admins go to their overview. */
+function UserOnly({ children }: { children: JSX.Element }) {
+  const user = useUser();
+  return user.is_admin ? <Navigate to="/" replace /> : children;
+}
+
+/** Home is the admin overview for admins and the Today dashboard for users. */
+function Home() {
+  const user = useUser();
+  return user.is_admin ? <AdminOverview /> : <Dashboard />;
+}
+
 export function App() {
   return (
     <Routes>
       <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
       <Route path="/signup" element={<GuestOnly><Signup /></GuestOnly>} />
       <Route element={<RequireAuth />}>
-        <Route index element={<Dashboard />} />
-        <Route path="log" element={<LogMeal />} />
-        <Route path="meals" element={<Meals />} />
-        <Route path="meals/:id" element={<MealDetail />} />
-        <Route path="menu" element={<Menu />} />
-        <Route path="water" element={<Water />} />
-        <Route path="suggestions" element={<Suggestions />} />
+        <Route index element={<Home />} />
+        <Route path="log" element={<UserOnly><LogMeal /></UserOnly>} />
+        <Route path="meals" element={<UserOnly><Meals /></UserOnly>} />
+        <Route path="meals/:id" element={<UserOnly><MealDetail /></UserOnly>} />
+        <Route path="menu" element={<UserOnly><Menu /></UserOnly>} />
+        <Route path="water" element={<UserOnly><Water /></UserOnly>} />
+        <Route path="suggestions" element={<UserOnly><Suggestions /></UserOnly>} />
         <Route path="profile" element={<Profile />} />
+        <Route path="admin" element={<Navigate to="/" replace />} />
+        <Route path="admin/users" element={<AdminOnly><AdminUsers /></AdminOnly>} />
+        <Route path="admin/menu" element={<AdminOnly><AdminMenu /></AdminOnly>} />
         <Route
           path="*"
           element={
-            <Empty icon="🤔">
+            <Empty icon="search">
               <p>Page not found.</p>
               <Link to="/" className="link">Go home</Link>
             </Empty>

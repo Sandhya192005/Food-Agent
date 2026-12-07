@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { api, notifyDataChanged } from "../lib/api";
 import { timeAgo } from "../lib/format";
 import type { AppNotification } from "../lib/types";
+import { Icon } from "./Icon";
 
 const POLL_MS = 30_000;
 
@@ -124,7 +125,7 @@ export function NotificationCenter() {
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
         >
-          🔔
+          <Icon name="bell" />
           {items.length > 0 && <span className="badge">{items.length}</span>}
         </button>
         {open && (

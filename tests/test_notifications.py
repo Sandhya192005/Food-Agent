@@ -90,6 +90,17 @@ def test_water_agent_fires_after_threshold_elapses(db_session, test_user):
     assert notifications[0].status == NotificationStatus.PENDING
 
 
+def test_agents_never_remind_admins(db_session, admin_user):
+    start = datetime.now(UTC)
+    with freeze_time(start) as frozen:
+        frozen.tick(delta=timedelta(minutes=95))
+        notification_service.run_water_agent_tick(db_session)
+    with freeze_time(BREAK_TIME_UTC):
+        notification_service.run_meal_agent_tick(db_session)
+
+    assert db_session.query(Notification).filter_by(user_id=admin_user.id).count() == 0
+
+
 def test_water_agent_retries_two_minutes_after_no(db_session, test_user):
     start = datetime.now(UTC)
     with freeze_time(start) as frozen:

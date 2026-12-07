@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { Icon } from "../components/Icon";
 import { MealItems, Warnings } from "../components/MealItems";
 import { Card, ErrorNote, PageHeader } from "../components/ui";
 import { api, notifyDataChanged } from "../lib/api";
@@ -72,7 +73,7 @@ export function LogMeal() {
             ) : (
               <span className="dropzone-hint">
                 <span className="empty-icon" aria-hidden>
-                  📷
+                  <Icon name="camera" size={24} />
                 </span>
                 <strong>Take or choose a photo</strong>
                 <span className="muted small">or drag one here</span>

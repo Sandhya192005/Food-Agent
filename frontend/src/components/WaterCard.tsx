@@ -22,7 +22,7 @@ export function WaterCard({ showCustom = false }: { showCustom?: boolean }) {
   });
 
   return (
-    <Card title="💧 Water today" className="water-card">
+    <Card title="Water today" className="water-card">
       {loading && !data && <Loading />}
       <ErrorNote message={error?.message} />
       {data && (

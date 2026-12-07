@@ -105,7 +105,7 @@ export function Meals() {
       )}
       {day && data && data.length === 0 && liveCount === 0 && (
         <Card>
-          <Empty icon="📅">
+          <Empty icon="calendar">
             <p>No meals logged on {formatDateKey(day)}.</p>
             <p className="muted small">
               Missed one? Log it from the <Link to="/menu">Office menu</Link> (up to 7 days back).
@@ -115,7 +115,7 @@ export function Meals() {
       )}
       {!day && data && data.length === 0 && page === 1 && liveCount === 0 && (
         <Card>
-          <Empty icon="🍽️">
+          <Empty icon="meals">
             <p>No meals logged yet.</p>
             <Link to="/log" className="link">
               Log your first meal

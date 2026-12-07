@@ -59,6 +59,12 @@ export function liveUntil(
   return { mealType: window.type, endLabel: window.endLabel };
 }
 
+/** Which meal window a time falls in, in the user's timezone (null outside all windows). */
+export function mealTypeAt(capturedAt: string, timeZone: string): MealType | null {
+  const at = minutesInZone(parseDate(capturedAt), timeZone);
+  return MEAL_WINDOWS.find((w) => at >= w.start && at < w.end)?.type ?? null;
+}
+
 /** True once today's window for `mealType` is over (false for snack). */
 export function mealWindowEnded(mealType: MealType, timeZone: string, now: Date = new Date()): boolean {
   const window = MEAL_WINDOWS.find((w) => w.type === mealType);

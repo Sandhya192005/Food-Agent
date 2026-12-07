@@ -38,6 +38,7 @@ export interface User extends ProfileFields {
   id: number;
   email: string;
   currency: string;
+  is_admin: boolean;
   metrics: {
     bmi: number | null;
     bmr: number | null;
@@ -134,6 +135,12 @@ export interface MenuPrompt {
   label: string | null;
   question: string | null;
   quick_actions: string[];
+  /** "logged" or "skipped" once today's meal is dealt with; the question is null then. */
+  status: "pending" | "logged" | "skipped";
+  logged_meal_id: number | null;
+  logged_at: string | null;
+  logged_calories: number | null;
+  skipped_meal_id: number | null;
 }
 
 export interface WaterToday {
@@ -171,4 +178,61 @@ export interface AppNotification {
   status: string;
   created_at: string;
   quick_actions: string[];
+}
+
+// Admin dashboard (GET /admin/stats, GET /admin/users; admin accounts only).
+export interface DailyActivity {
+  date: string;
+  photo_scans: number;
+  menu_logs: number;
+  water_logs: number;
+}
+
+export interface AdminStats {
+  total_users: number;
+  admin_users: number;
+  new_users_7d: number;
+  active_users_7d: number;
+  total_meals: number;
+  photo_scans: number;
+  menu_logs: number;
+  photo_scans_today: number;
+  menu_logs_today: number;
+  photo_scans_7d: number;
+  water_logs: number;
+  water_litres: number;
+  suggestions: number;
+  skipped_meals: number;
+  menu_slots: number;
+  last_7_days: DailyActivity[];
+}
+
+export interface AdminUserRow {
+  id: number;
+  email: string;
+  preferred_name: string;
+  is_admin: boolean;
+  goal: Goal;
+  diet_preference: DietPreference;
+  joined_at: string;
+  photo_scans: number;
+  menu_logs: number;
+  water_logs: number;
+  suggestions: number;
+  last_active_at: string | null;
+}
+
+/** Body of PUT /menu/weekly (admin only): creates or replaces one day + meal slot. */
+export interface WeeklyMenuInput {
+  day_of_week: DayOfWeek;
+  meal_type: MealType;
+  label: string;
+  items: {
+    name: string;
+    quantity_value: number;
+    quantity_unit: string;
+    approx_calories: number;
+    protein_g: number | null;
+    fat_g: number | null;
+  }[];
 }
