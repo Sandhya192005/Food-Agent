@@ -330,3 +330,89 @@ def test_list_meals_filters_by_local_date(client, admin_auth_headers, test_user)
     assert len(on_2nd.json()) == 1
     assert on_3rd.json() == []
     assert bad.status_code == 422
+
+
+def _prompt_at(client, user, when):
+    with freeze_time(when):
+        headers = {"Authorization": f"Bearer {create_access_token(user.id)}"}
+        return client.get("/api/v1/menu/today-prompt", headers=headers).json()
+
+
+def test_today_prompt_stops_asking_once_the_meal_is_logged(
+    client, admin_auth_headers, test_user
+):
+    _create_tuesday_lunch_menu(client, admin_auth_headers)
+    with freeze_time(TUESDAY_LUNCH_UTC):
+        headers = {"Authorization": f"Bearer {create_access_token(test_user.id)}"}
+        logged = client.post(
+            "/api/v1/meals/confirm-from-menu",
+            json={"day_of_week": "tuesday", "meal_type": "lunch"},
+            headers=headers,
+        ).json()
+
+    # Asked again later the same day (as on a fresh login): no question.
+    body = _prompt_at(client, test_user, datetime(2024, 1, 2, 9, 0, tzinfo=UTC))
+    assert body["status"] == "logged"
+    assert body["logged_meal_id"] == logged["meal_id"]
+    assert body["question"] is None
+    assert body["quick_actions"] == []
+
+
+def test_today_prompt_counts_a_photo_meal_in_the_window_as_logged(
+    client, db_session, admin_auth_headers, test_user
+):
+    from app.models.meal import Meal
+
+    _create_tuesday_lunch_menu(client, admin_auth_headers)
+    db_session.add(
+        Meal(
+            user_id=test_user.id,
+            source="photo",
+            status="analyzed",
+            total_calories=500,
+            captured_at=datetime(2024, 1, 2, 8, 15, tzinfo=UTC),  # 13:45 IST, lunch
+        )
+    )
+    db_session.commit()
+
+    body = _prompt_at(client, test_user, TUESDAY_LUNCH_UTC)
+    assert body["status"] == "logged"
+    assert body["question"] is None
+
+
+def test_today_prompt_reports_a_skipped_meal(
+    client, db_session, admin_auth_headers, test_user
+):
+    from datetime import date
+
+    from app.core.constants import MealType
+    from app.models.skipped_meal import SkippedMeal
+
+    _create_tuesday_lunch_menu(client, admin_auth_headers)
+    db_session.add(
+        SkippedMeal(user_id=test_user.id, skip_date=date(2024, 1, 2), meal_type=MealType.LUNCH)
+    )
+    db_session.commit()
+
+    body = _prompt_at(client, test_user, TUESDAY_LUNCH_UTC)
+    assert body["status"] == "skipped"
+    assert body["skipped_meal_id"] is not None
+    assert body["question"] is None
+
+
+def test_today_prompt_still_asks_when_only_yesterday_was_logged(
+    client, admin_auth_headers, test_user
+):
+    _create_tuesday_lunch_menu(client, admin_auth_headers)
+    with freeze_time(TUESDAY_LUNCH_UTC):
+        headers = {"Authorization": f"Bearer {create_access_token(test_user.id)}"}
+        client.post(
+            "/api/v1/meals/confirm-from-menu",
+            json={"day_of_week": "tuesday", "meal_type": "lunch"},
+            headers=headers,
+        )
+
+    # The next Tuesday, a week later.
+    body = _prompt_at(client, test_user, datetime(2024, 1, 9, 8, 30, tzinfo=UTC))
+    assert body["status"] == "pending"
+    assert "Sambar with Potato" in body["question"]

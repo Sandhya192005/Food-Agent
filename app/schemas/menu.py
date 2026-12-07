@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -77,6 +77,13 @@ class MenuPromptOut(BaseModel):
     label: str | None
     question: str | None
     quick_actions: list[str]
+    # Whether this meal is already dealt with today. The question and quick
+    # actions are only set while it is "pending".
+    status: Literal["pending", "logged", "skipped"] = "pending"
+    logged_meal_id: int | None = None
+    logged_at: datetime | None = None
+    logged_calories: float | None = None
+    skipped_meal_id: int | None = None
 
 
 class MenuConfirmRequest(BaseModel):

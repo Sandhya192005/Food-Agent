@@ -36,7 +36,7 @@ export function Menu() {
     <>
       <PageHeader
         title="Office menu"
-        subtitle="The recurring weekly menu at the office. Missed logging a meal? Pick its day and log it with the time you ate."
+        subtitle="The recurring weekly menu at the office. You can log a meal only on its own day, from today's tab."
       />
 
       <div className="tabs" role="tablist" aria-label="Day of week">
@@ -58,7 +58,7 @@ export function Menu() {
       <ErrorNote message={error?.message} />
       {data && data.length === 0 && (
         <Card>
-          <Empty icon="📅">
+          <Empty icon="calendar">
             <p>No office meals set for {label(day)}.</p>
             <p className="muted small">An admin can add them from the API docs (PUT /menu/weekly).</p>
           </Empty>
@@ -100,15 +100,17 @@ export function Menu() {
                     </li>
                   ))}
                 </ul>
-                <LogControls
-                  // Reset the time picker when switching days.
-                  key={`${menu.id}-${dateKey}`}
-                  menu={menu}
-                  dateKey={dateKey}
-                  isToday={day === today}
-                  loggedMeal={loggedMeal}
-                  checking={meals.loading && !meals.data}
-                />
+                {/* Only today's menu can be logged; other days are view-only. */}
+                {day === today && (
+                  <LogControls
+                    key={`${menu.id}-${dateKey}`}
+                    menu={menu}
+                    dateKey={dateKey}
+                    isToday
+                    loggedMeal={loggedMeal}
+                    checking={meals.loading && !meals.data}
+                  />
+                )}
               </div>
             </Card>
           );
