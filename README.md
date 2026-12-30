@@ -72,20 +72,20 @@ schema, and the key design decisions behind them.
 5. Run the API:
 
    ```
-   uvicorn app.main:app --reload --reload-dir app
+   uvicorn app.main:app --reload --reload-dir app --port 8001
    ```
 
    (`--reload-dir app` scopes the file watcher to your source code — without it,
    `--reload` also watches `.venv`, which is slow and noisy.)
 
-6. Open `http://127.0.0.1:8000/docs` for interactive Swagger UI. Click **Authorize**
+6. Open `http://127.0.0.1:8001/docs` for interactive Swagger UI. Click **Authorize**
    and paste an access token (from a signup/login response) to unlock protected
    endpoints.
 
 ### Running the web frontend
 
 The React app lives in `frontend/` (Vite + TypeScript). With the API running on
-port 8000, in a second terminal:
+port 8001, in a second terminal:
 
 ```
 cd frontend
@@ -93,9 +93,9 @@ npm install        # first time only
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173`. The dev server forwards `/api` calls to the backend,
+Open `http://localhost:5173`. The dev server forwards `/api` calls to the backend,
 so no CORS setup is needed. Pages: Today (dashboard), Log meal (photo upload),
-Meals, Office menu, Water, Suggestions and Profile. The 🔔 bell shows the water and
+Meal history, Office menu, Water, Suggestions and Profile. The 🔔 bell shows the water and
 meal agents' reminders, checking every 30 seconds.
 
 `npm run build` type-checks and produces a production build in `frontend/dist/`.
@@ -257,7 +257,7 @@ This starts two containers: **db** (PostgreSQL 17, data kept in the `pgdata`
 volume) and **api** (runs the migrations, then serves the API on
 `http://localhost:8000`). Settings come from `.env`; inside Docker the database
 address is set for you, so `DATABASE_URL` in `.env` is ignored. Optional `.env`
-values: `POSTGRES_PASSWORD` (the database container's password) and `API_PORT`.
+values: `POSTGRES_PASSWORD` (the database container's password) and `API_PORT` (set it to 8001 to use the web frontend with Docker).
 
 - Logs: `docker compose logs -f api`
 - Stop: `docker compose down` (add `-v` to also delete the database)

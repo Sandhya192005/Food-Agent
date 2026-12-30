@@ -11,7 +11,7 @@ Backend (from the repo root, with `.venv` activated; Windows: `.venv/Scripts/act
 ```
 pip install -r requirements-dev.txt
 alembic upgrade head                              # apply migrations
-uvicorn app.main:app --reload --reload-dir app    # API on :8000, Swagger at /docs
+uvicorn app.main:app --reload --reload-dir app --port 8001  # API on :8001 (MediConnect uses 8000), Swagger at /docs
 pytest --cov                                      # all tests
 pytest tests/test_menu.py::test_name -q           # single test
 ruff check . && ruff format .                     # lint/format (line length 100)
@@ -19,7 +19,7 @@ mypy app
 alembic revision --autogenerate -m "message"      # new migration
 ```
 
-Frontend (`cd frontend`): `npm run dev` (port 5173, proxies `/api` to `127.0.0.1:8000`), `npm run typecheck`, `npm run build` (type-checks, then builds into `dist/`). There are no frontend tests.
+Frontend (`cd frontend`): `npm run dev` (port 5173, proxies `/api` to `127.0.0.1:8001`), `npm run typecheck`, `npm run build` (type-checks, then builds into `dist/`). There are no frontend tests.
 
 Docker: `docker compose up -d --build` runs PostgreSQL 17 + the API; the api container runs `alembic upgrade head` on start and overrides `DATABASE_URL` from `.env`. The migrations do not run on SQLite (one uses `ALTER COLUMN`), so the image needs PostgreSQL.
 

@@ -29,7 +29,7 @@ from windows_toasts import (
     ToastDuration,
 )
 
-BASE_URL = os.environ.get("AGENT_BASE_URL", "http://127.0.0.1:8000/api/v1")
+BASE_URL = os.environ.get("AGENT_BASE_URL", "http://127.0.0.1:8001/api/v1")
 POLL_SECONDS = int(os.environ.get("AGENT_POLL_SECONDS", "30"))
 
 toaster = InteractableWindowsToaster("AI Food Agent")
