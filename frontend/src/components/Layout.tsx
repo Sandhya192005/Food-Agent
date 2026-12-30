@@ -7,7 +7,7 @@ import { NotificationCenter } from "./NotificationCenter";
 const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: "/", label: "Today", icon: "home", end: true },
   { to: "/log", label: "Log meal", icon: "camera" },
-  { to: "/meals", label: "Meals", icon: "meals" },
+  { to: "/meals", label: "Meal history", icon: "meals" },
   { to: "/menu", label: "Office menu", icon: "calendar" },
   { to: "/water", label: "Water", icon: "water" },
   { to: "/suggestions", label: "Suggestions", icon: "spark" },
